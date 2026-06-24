@@ -170,6 +170,11 @@ const initialState = {
         Record<string, RpcSpTransferState> | undefined
     >,
     users: {} as Record<MatrixUser['id'], MatrixUser | undefined>,
+    // Local-only, private per-contact nicknames keyed by Matrix user id. Never
+    // transmitted to anyone else. Populated from the bridge only when the
+    // `contact_nicknames` feature is enabled, so it stays empty (and all
+    // surfaces fall back to the username) when the feature is off.
+    nicknames: {} as Record<MatrixUser['id'], string>,
     ignoredUsers: [] as MatrixUser['id'][],
     rejectedRoomInvites: [] as MatrixRoom['id'][],
     seenRoomInvites: [] as MatrixRoom['id'][],
@@ -499,6 +504,24 @@ export const matrixSlice = createSlice({
         resetMatrixState() {
             return { ...initialState }
         },
+        setNicknames(state, action: PayloadAction<Record<string, string>>) {
+            state.nicknames = action.payload
+        },
+        setNickname(
+            state,
+            action: PayloadAction<{
+                userId: MatrixUser['id']
+                nickname: string
+            }>,
+        ) {
+            const { userId, nickname } = action.payload
+            const trimmed = nickname.trim()
+            if (trimmed) {
+                state.nicknames[userId] = trimmed
+            } else {
+                delete state.nicknames[userId]
+            }
+        },
         setChatDraft(
             state,
             action: PayloadAction<{ roomId: MatrixRoom['id']; text: string }>,
@@ -793,6 +816,8 @@ export const {
     handleMatrixRoomTimelineStreamUpdates,
     handleMatrixRoomTimelinePaginationStatus,
     resetMatrixState,
+    setNicknames,
+    setNickname,
     setChatDraft,
     setSelectedChatMessage,
     setMessageToEdit,
@@ -1035,6 +1060,41 @@ export const setMatrixDisplayName = createAsyncThunk<
     const client = fedimint.getMatrixClient()
     return client.setDisplayName(displayName)
 })
+
+/**
+ * Load all locally-stored contact nicknames from the bridge into Redux. Self-
+ * gates on the `contact_nicknames` feature flag and is a no-op when the feature
+ * is off, leaving the nicknames map empty so every surface falls back to the
+ * username.
+ */
+export const refreshNicknames = createAsyncThunk<
+    void,
+    { fedimint: FedimintBridge },
+    { state: CommonState }
+>('matrix/refreshNicknames', async ({ fedimint }, { dispatch, getState }) => {
+    if (!selectFeatureFlag(getState(), 'contact_nicknames')) return
+    const nicknames = await fedimint.getNicknames()
+    // Bridge map values are always present at runtime; coerce the ts-rs
+    // optional-value map type to a plain record.
+    dispatch(setNicknames(nicknames as Record<string, string>))
+})
+
+/**
+ * Set or clear the local user's private nickname for a contact. Passing an
+ * empty (or whitespace-only) nickname clears it. Persists on-device via the
+ * bridge and updates Redux optimistically.
+ */
+export const setContactNickname = createAsyncThunk<
+    void,
+    { fedimint: FedimintBridge; userId: MatrixUser['id']; nickname: string }
+>(
+    'matrix/setContactNickname',
+    async ({ fedimint, userId, nickname }, { dispatch }) => {
+        const trimmed = nickname.trim()
+        await fedimint.setNickname({ userId, nickname: trimmed })
+        dispatch(setNickname({ userId, nickname: trimmed }))
+    },
+)
 
 export const uploadAndSetMatrixAvatarUrl = createAsyncThunk<
     string,
@@ -2495,6 +2555,13 @@ export const selectMatrixUsers = (s: CommonState) => s.matrix.users
 
 export const selectMatrixUser = (s: CommonState, userId: MatrixUser['id']) =>
     s.matrix.users[userId]
+
+export const selectMatrixNicknames = (s: CommonState) => s.matrix.nicknames
+
+export const selectNicknameForUser = (
+    s: CommonState,
+    userId: MatrixUser['id'] | null | undefined,
+) => (userId ? s.matrix.nicknames[userId] : undefined)
 
 export const selectMatrixChatsWithoutDefaultGroupPreviewsList = createSelector(
     selectMatrixRooms,

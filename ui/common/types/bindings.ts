@@ -231,6 +231,12 @@ export type FeatureCatalog = {
    */
   personal_backup_reminder: PersonalBackupReminderFeatureConfig | null;
   /**
+   * Enables private, per-user contact nicknames. A nickname is a local-only,
+   * free-text label the viewing user assigns to a contact; it is never
+   * transmitted to or visible by anyone else.
+   */
+  contact_nicknames: ContactNicknamesFeatureConfig | null;
+  /**
    * Config for detecting and processing incoming LNURL receives
    */
   lnurl_receives: LnurlReceivesFeatureConfig | null;
@@ -325,6 +331,8 @@ export type LnurlReceivesFeatureConfig = {
 export type LogEvent = { log: string };
 
 export type MatrixFeatureConfig = { home_server: string };
+
+export type ContactNicknamesFeatureConfig = Record<string, never>;
 
 export type MessageReactionsFeatureConfig = Record<string, never>;
 
@@ -482,6 +490,11 @@ export type RemoteFeatures = {
    * cached/older payload that omits the field.
    */
   personalBackupReminder: boolean;
+  /**
+   * `#[serde(default)]` so the new bridge stays deserializable against any
+   * cached/older payload that omits the field.
+   */
+  contactNicknames: boolean;
 };
 
 export type RpcAccountId = string;
@@ -906,6 +919,8 @@ export type RpcMethods = {
   approveSocialRecoveryRequest: [approveSocialRecoveryRequest, null];
   setGuardianPassword: [setGuardianPassword, null];
   getGuardianPassword: [getGuardianPassword, string];
+  setNickname: [setNickname, null];
+  getNicknames: [getNicknames, { [key in RpcUserId]?: string }];
   signLnurlMessage: [signLnurlMessage, RpcSignedLnurlMessage];
   supportsRecurringdLnurl: [supportsRecurringdLnurl, boolean];
   getRecurringdLnurl: [getRecurringdLnurl, string];
@@ -2088,6 +2103,8 @@ export type getGuardianPassword = {
   peerId: RpcPeerId;
 };
 
+export type getNicknames = {};
+
 export type getGuardianStatus = { federationId: RpcFederationId };
 
 export type getMnemonic = {};
@@ -2512,6 +2529,8 @@ export type setGuardianPassword = {
   peerId: RpcPeerId;
   guardianPassword: string;
 };
+
+export type setNickname = { userId: RpcUserId; nickname: string };
 
 export type setLightningModuleFediFeeSchedule = {
   federationId: RpcFederationId;

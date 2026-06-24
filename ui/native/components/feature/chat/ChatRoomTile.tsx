@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 
 import { useMatrixRoomPreview } from '@fedi/common/hooks/matrix'
+import { selectNicknameForUser } from '@fedi/common/redux'
 import dateUtils from '@fedi/common/utils/DateUtils'
 import { areChatListRoomRenderFieldsEqual } from '@fedi/common/utils/matrix'
 
 import { DEFAULT_GROUP_NAME } from '../../../constants'
+import { useAppSelector } from '../../../state/hooks'
 import { MatrixRoom } from '../../../types'
 import { getMatrixPreviewIcon } from '../../../utils/matrix'
 import { AvatarSize } from '../../ui/Avatar'
@@ -31,6 +33,11 @@ const ChatRoomTile = ({ room, onSelect, onLongPress }: ChatRoomTileProps) => {
         showInviteUnread: true,
     })
 
+    // For a direct chat, prefer the local private nickname as the tile title.
+    const nickname = useAppSelector(s =>
+        selectNicknameForUser(s, room.directUserId),
+    )
+
     const style = styles(theme)
 
     let subtitleStyle = style.messagePreview
@@ -50,7 +57,7 @@ const ChatRoomTile = ({ room, onSelect, onLongPress }: ChatRoomTileProps) => {
                 />
             }
             icon={getMatrixPreviewIcon(room.preview)}
-            title={room.name || DEFAULT_GROUP_NAME}
+            title={nickname || room.name || DEFAULT_GROUP_NAME}
             subtitle={text}
             subtitleProps={{
                 medium: isUnread,

@@ -14,9 +14,11 @@ import {
 import {
     selectCurrency,
     selectMatrixRoom,
+    selectNicknameForUser,
     selectPaymentFederation,
 } from '@fedi/common/redux'
 import amountUtils from '@fedi/common/utils/AmountUtils'
+import { getContactDisplayName } from '@fedi/common/utils/matrix'
 
 import ChatAvatar from '../components/feature/chat/ChatAvatar'
 import FederationWalletSelector from '../components/feature/send/FederationWalletSelector'
@@ -62,6 +64,16 @@ const ConfirmSendChatPayment: React.FC<Props> = ({ route, navigation }) => {
         makeFormattedAmountsFromSats(amount)
 
     const existingRoom = useAppSelector(s => selectMatrixRoom(s, roomId))
+    const recipientNickname = useAppSelector(s =>
+        selectNicknameForUser(s, existingRoom?.directUserId),
+    )
+    const recipient = getContactDisplayName(
+        {
+            id: existingRoom?.directUserId ?? '',
+            displayName: existingRoom?.name ?? '',
+        },
+        recipientNickname,
+    )
     const { isProcessing, handleSendPayment } = useChatPaymentPush(
         t,
         roomId,
@@ -107,17 +119,26 @@ const ConfirmSendChatPayment: React.FC<Props> = ({ route, navigation }) => {
                                     <ChatAvatar
                                         user={{
                                             ...existingRoom,
-                                            displayName:
-                                                existingRoom.name ?? '',
+                                            displayName: recipient.primary,
                                             avatarUrl:
                                                 existingRoom.avatarUrl ??
                                                 undefined,
                                         }}
                                         size={AvatarSize.sm}
                                     />
-                                    <Text caption medium>
-                                        {existingRoom.name}
-                                    </Text>
+                                    <Column align="end">
+                                        <Text caption medium>
+                                            {recipient.primary}
+                                        </Text>
+                                        {recipient.hasNickname &&
+                                            recipient.secondary && (
+                                                <Text
+                                                    caption
+                                                    color={theme.colors.grey}>
+                                                    {recipient.secondary}
+                                                </Text>
+                                            )}
+                                    </Column>
                                 </Row>
                             </Row>
                             <Divider />

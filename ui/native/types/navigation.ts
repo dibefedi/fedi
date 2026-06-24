@@ -152,6 +152,7 @@ export type RootStackParamList = {
     EnterDisplayName: undefined
     DirectChat: { memberId: string }
     EditGroup: { roomId: string }
+    EditContactNickname: { roomId: string }
     EditProfileSettings: undefined
     Eula: undefined
     CommunityDetails: { communityId: Community['id'] }

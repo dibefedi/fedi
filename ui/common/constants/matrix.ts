@@ -25,6 +25,9 @@ export const POLL_MIN_OPTIONS = 2
 export const POLL_DEFAULT_OPTIONS = 3
 export const POLL_MAX_OPTIONS = 6
 export const MAX_CHAT_REACTION_EMOJIS = 7
+// Max length of a private contact nickname. Keep in sync with the bridge cap in
+// crates/bridge/src/full.rs (set_nickname).
+export const NICKNAME_MAX_LENGTH = 30
 export const MATRIX_QUICK_REACTION_EMOJIS = [
     '👍',
     '😄',

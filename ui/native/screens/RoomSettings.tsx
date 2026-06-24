@@ -11,8 +11,10 @@ import { useToast } from '@fedi/common/hooks/toast'
 import {
     ignoreUser,
     leaveMatrixRoom,
+    selectFeatureFlag,
     selectIsDefaultGroup,
     selectMatrixRoom,
+    selectNicknameForUser,
     selectShouldShowPendingJoinsIndicator,
     selectMatrixRoomMembersCount,
     selectMatrixRoomMultispendStatus,
@@ -31,8 +33,9 @@ import { ConfirmBlockOverlay } from '../components/feature/chat/ConfirmBlockOver
 import SettingsItem, {
     SettingsItemProps,
 } from '../components/feature/settings/SettingsItem'
-import { Column } from '../components/ui/Flex'
+import { Column, Row } from '../components/ui/Flex'
 import HoloLoader from '../components/ui/HoloLoader'
+import SvgImage from '../components/ui/SvgImage'
 import { useAppDispatch, useAppSelector } from '../state/hooks'
 import { resetToChatsScreen } from '../state/navigation'
 import type { RootStackParamList } from '../types/navigation'
@@ -75,6 +78,12 @@ const RoomSettings: React.FC<Props> = ({ navigation, route }: Props) => {
         selectShouldShowPendingJoinsIndicator(s, roomId),
     )
     const isGroupChat = !room?.isDirect
+    const contactNicknamesEnabled = useAppSelector(s =>
+        Boolean(selectFeatureFlag(s, 'contact_nicknames')),
+    )
+    const nickname = useAppSelector(s =>
+        selectNicknameForUser(s, room?.directUserId),
+    )
     const [isTogglingBroadcastOnly, setIsTogglingBroadcastOnly] =
         useState(false)
 
@@ -131,6 +140,10 @@ const RoomSettings: React.FC<Props> = ({ navigation, route }: Props) => {
 
     const handleChangeGroupName = useCallback(() => {
         navigation.navigate('EditGroup', { roomId })
+    }, [navigation, roomId])
+
+    const handleEditNickname = useCallback(() => {
+        navigation.navigate('EditContactNickname', { roomId })
     }, [navigation, roomId])
 
     const blockUser = useCallback(async () => {
@@ -311,6 +324,31 @@ const RoomSettings: React.FC<Props> = ({ navigation, route }: Props) => {
                 })
             }
         } else {
+            if (contactNicknamesEnabled) {
+                items.push({
+                    icon: 'Edit',
+                    label: nickname
+                        ? t('feature.chat.nickname')
+                        : t('feature.chat.add-nickname'),
+                    testID: 'ContactNicknameButton',
+                    action: nickname ? (
+                        <Row align="center" gap="xs">
+                            <Text
+                                caption
+                                numberOfLines={1}
+                                color={theme.colors.grey}
+                                style={style.nicknameValue}>
+                                {nickname}
+                            </Text>
+                            <SvgImage
+                                name="ChevronRight"
+                                color={theme.colors.grey}
+                            />
+                        </Row>
+                    ) : undefined,
+                    onPress: handleEditNickname,
+                })
+            }
             items.push(
                 // Prevents users from leaving DMs due to duplicate DM rooms being created
                 // https://github.com/fedibtc/fedi/issues/6530
@@ -340,6 +378,9 @@ const RoomSettings: React.FC<Props> = ({ navigation, route }: Props) => {
     }, [
         handleNavigateToMultispend,
         handleChangeGroupName,
+        handleEditNickname,
+        contactNicknamesEnabled,
+        nickname,
         handleInviteMember,
         handleLeaveChat,
         handleToggleBroadcastOnly,
@@ -355,8 +396,10 @@ const RoomSettings: React.FC<Props> = ({ navigation, route }: Props) => {
         room?.broadcastOnly,
         room?.isPublic,
         style.switch,
+        style.nicknameValue,
         t,
         theme.colors.red,
+        theme.colors.grey,
         isIgnored,
         multispendStatus,
         shouldShowMultispend,
@@ -417,6 +460,9 @@ const styles = (theme: Theme) =>
         switch: {
             position: 'absolute',
             right: theme.spacing.sm,
+        },
+        nicknameValue: {
+            maxWidth: 140,
         },
     })
 

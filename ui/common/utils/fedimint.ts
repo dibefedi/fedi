@@ -409,6 +409,14 @@ export class FedimintBridge {
         return this.rpcTyped('getFeatureCatalog', {})
     }
 
+    async getNicknames() {
+        return this.rpcTyped('getNicknames', {})
+    }
+
+    async setNickname(args: bindings.RpcPayload<'setNickname'>) {
+        return this.rpcTyped('setNickname', args)
+    }
+
     async listFederations() {
         return this.rpcTyped('listFederations', {})
     }

@@ -1,13 +1,20 @@
 import { useNavigation } from '@react-navigation/native'
 import { Text, Theme, useTheme } from '@rneui/themed'
-import React, { useCallback } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
 
 import { theme as fediTheme } from '@fedi/common/constants/theme'
 import { useMatrixUserSearch } from '@fedi/common/hooks/matrix'
-import { selectMatrixContactsList } from '@fedi/common/redux'
+import {
+    selectMatrixContactsList,
+    selectMatrixNicknames,
+} from '@fedi/common/redux'
+import {
+    getContactSearchRank,
+    matrixIdToUsername,
+} from '@fedi/common/utils/matrix'
 
 import { ReceiverType } from '../../../screens/StabilitySend'
 import { useAppSelector } from '../../../state/hooks'
@@ -28,8 +35,28 @@ const RecipientSelectorOverlay: React.FC<{
     const { t } = useTranslation()
     const style = styles(theme)
     const contacts = useAppSelector(selectMatrixContactsList)
+    const nicknames = useAppSelector(selectMatrixNicknames)
 
     const { query, setQuery, searchedUsers } = useMatrixUserSearch()
+
+    // Local contacts matching the query on nickname OR username, ranked with
+    // nickname matches first. The server directory search (searchedUsers) can't
+    // see private nicknames, so this is what makes e.g. "Mum" find the contact.
+    const localMatches = useMemo(() => {
+        if (!query) return []
+        return contacts
+            .map(contact => ({
+                contact,
+                rank: getContactSearchRank(
+                    query,
+                    contact.displayName || matrixIdToUsername(contact.id),
+                    nicknames[contact.id],
+                ),
+            }))
+            .filter(({ rank }) => rank > 0)
+            .sort((a, b) => b.rank - a.rank)
+            .map(({ contact }) => contact)
+    }, [contacts, query, nicknames])
     const navigation = useNavigation()
     const openOmniScanner = useCallback(() => {
         navigation.navigate('OmniScanner')
@@ -89,23 +116,38 @@ const RecipientSelectorOverlay: React.FC<{
                             containerStyle={style.searchContainer}
                             inputContainerStyle={style.searchContentContainer}
                         />
-                        {searchedUsers.length > 0 ? (
-                            searchedUsers.map(member => renderChatUser(member))
-                        ) : query.length > 0 ? (
-                            <Column
-                                align="center"
-                                justify="center"
-                                gap={theme.spacing.sm}
-                                style={style.emptyState}>
-                                <SvgImage
-                                    name="SearchNoResult"
-                                    size={32}
-                                    color={theme.colors.primary}
-                                />
-                                <Text bold style={style.emptyText}>
-                                    {t('phrases.no-result')}
-                                </Text>
-                            </Column>
+                        {query.length > 0 ? (
+                            localMatches.length > 0 ||
+                            searchedUsers.length > 0 ? (
+                                <>
+                                    {localMatches.map(member =>
+                                        renderChatUser(member),
+                                    )}
+                                    {searchedUsers
+                                        .filter(
+                                            u =>
+                                                !localMatches.some(
+                                                    l => l.id === u.id,
+                                                ),
+                                        )
+                                        .map(member => renderChatUser(member))}
+                                </>
+                            ) : (
+                                <Column
+                                    align="center"
+                                    justify="center"
+                                    gap={theme.spacing.sm}
+                                    style={style.emptyState}>
+                                    <SvgImage
+                                        name="SearchNoResult"
+                                        size={32}
+                                        color={theme.colors.primary}
+                                    />
+                                    <Text bold style={style.emptyText}>
+                                        {t('phrases.no-result')}
+                                    </Text>
+                                </Column>
+                            )
                         ) : (
                             contacts.map(member => renderChatUser(member))
                         )}

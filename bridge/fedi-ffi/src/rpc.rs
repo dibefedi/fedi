@@ -1,5 +1,5 @@
 #![allow(non_snake_case, non_camel_case_types)]
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::panic::PanicHookInfo;
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -744,6 +744,23 @@ async fn getGuardianPassword(
     peer_id: RpcPeerId,
 ) -> anyhow::Result<String> {
     bridge.get_guardian_password(federation_id, peer_id).await
+}
+
+/// Set (or clear) the local user's private nickname for a contact. Passing an
+/// empty string clears the nickname. Stored on-device only.
+#[macro_rules_derive(rpc_method!)]
+async fn setNickname(
+    bridge: &BridgeFull,
+    user_id: RpcUserId,
+    nickname: String,
+) -> anyhow::Result<()> {
+    bridge.set_nickname(user_id, nickname).await
+}
+
+/// Return all locally-stored contact nicknames keyed by Matrix user id.
+#[macro_rules_derive(rpc_method!)]
+async fn getNicknames(bridge: &BridgeFull) -> anyhow::Result<BTreeMap<RpcUserId, String>> {
+    Ok(bridge.get_nicknames().await)
 }
 
 #[macro_rules_derive(rpc_method!)]
@@ -2657,6 +2674,9 @@ rpc_methods!(RpcMethods {
     approveSocialRecoveryRequest,
     setGuardianPassword,
     getGuardianPassword,
+    // Contact nicknames
+    setNickname,
+    getNicknames,
     // LNURL
     signLnurlMessage,
     supportsRecurringdLnurl,

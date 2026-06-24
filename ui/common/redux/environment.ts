@@ -10,6 +10,7 @@ import {
     preloadFederationLists,
     refreshCommunities,
     refreshFederations,
+    refreshNicknames,
     setShouldLockDevice,
     setShouldMigrateSeed,
     setSurveyTimestamp,
@@ -326,6 +327,12 @@ export const refreshOnboardingStatus = createAsyncThunk<
         dispatch(startMatrixClient({ fedimint }))
         // we need to await the feature flags before refreshing communities
         await dispatch(getBridgeInfo(fedimint))
+
+        // Load locally-stored contact nicknames now that the feature flags are
+        // known. The thunk self-gates on the contact_nicknames flag, so when
+        // the feature is off the nicknames map stays empty and every surface
+        // falls back to the username.
+        dispatch(refreshNicknames({ fedimint }))
 
         await Promise.all([
             dispatch(refreshFederations(fedimint)).unwrap(),

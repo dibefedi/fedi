@@ -121,6 +121,13 @@ pub struct AppStateJsonOnboarded {
     #[serde(default)]
     pub guardian_password_map: BTreeMap<String, String>,
 
+    /// Mapping of Matrix user id => the local user's private nickname for that
+    /// contact. Nicknames are local-only by default: they are never transmitted
+    /// to or visible by anyone else. Keyed by the raw Matrix user id string
+    /// (e.g. `@npub...:server`).
+    #[serde(default)]
+    pub nicknames: BTreeMap<String, String>,
+
     #[serde(flatten)]
     pub base: AppStateJsonBase,
 }
@@ -457,6 +464,7 @@ impl AppStateJson {
                     onboarding_method: None,
                     first_comm_invite_code: FirstCommunityInviteCodeState::NeverSet,
                     guardian_password_map: BTreeMap::new(),
+                    nicknames: BTreeMap::new(),
                     base: value.base,
                 })
             }

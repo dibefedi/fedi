@@ -2,6 +2,7 @@ import { useTheme } from '@rneui/themed'
 import React from 'react'
 
 import { GUARDIANITO_BOT_DISPLAY_NAME } from '@fedi/common/constants/matrix'
+import { selectNicknameForUser } from '@fedi/common/redux'
 import {
     MatrixAuth,
     MatrixRoom,
@@ -10,6 +11,7 @@ import {
 } from '@fedi/common/types'
 import { matrixIdToUsername } from '@fedi/common/utils/matrix'
 
+import { useAppSelector } from '../../../state/hooks'
 import Avatar, { AvatarProps, AvatarSize } from '../../ui/Avatar'
 
 type BaseProps = Omit<AvatarProps, 'id' | 'name' | 'icon'>
@@ -88,11 +90,17 @@ const ChatAvatar: React.FC<ChatAvatarProps> = props => {
         props.maxFontSizeMultiplier ||
         theme.multipliers.defaultMaxFontMultiplier
 
+    // Prefer the local private nickname for the avatar initials. `id` resolves
+    // to the contact's Matrix user id for direct chats and user avatars, so a
+    // nickname lookup naturally applies there and is skipped for group rooms.
+    const nickname = useAppSelector(s => selectNicknameForUser(s, id))
+    const displayedName = nickname || name
+
     return (
         <Avatar
             size={size}
             id={id || ''}
-            name={name || '?'}
+            name={displayedName || '?'}
             icon={icon}
             testID={`Icon${icon}`}
             url={src}

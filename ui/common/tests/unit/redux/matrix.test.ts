@@ -11,8 +11,12 @@ import {
     selectMatrixRoomEvents,
     selectMatrixRoomInviteIsSeen,
     selectMatrixRoomRawEvents,
+    selectMatrixNicknames,
     selectMatrixRoomSelectableEventIds,
+    selectNicknameForUser,
     setChatDraft,
+    setNickname,
+    setNicknames,
     setupStore,
     toggleMatrixReaction,
 } from '@fedi/common/redux'
@@ -383,5 +387,41 @@ describe('matrix chat drafts', () => {
         store.dispatch(setChatDraft({ roomId, text: 'hello' }))
 
         expect(selectChatDrafts(store.getState())).toBe(drafts)
+    })
+})
+
+describe('contact nicknames', () => {
+    const alice = '@alice:example.com'
+    const bob = '@bob:example.com'
+
+    it('bulk-loads nicknames and reads them back', () => {
+        const store = setupStore()
+        store.dispatch(setNicknames({ [alice]: 'Mum', [bob]: 'Dad' }))
+
+        expect(selectMatrixNicknames(store.getState())).toEqual({
+            [alice]: 'Mum',
+            [bob]: 'Dad',
+        })
+        expect(selectNicknameForUser(store.getState(), alice)).toBe('Mum')
+    })
+
+    it('sets, updates, trims, and clears a single nickname', () => {
+        const store = setupStore()
+
+        store.dispatch(setNickname({ userId: alice, nickname: '  Mum  ' }))
+        expect(selectNicknameForUser(store.getState(), alice)).toBe('Mum')
+
+        store.dispatch(setNickname({ userId: alice, nickname: 'Mom' }))
+        expect(selectNicknameForUser(store.getState(), alice)).toBe('Mom')
+
+        // An empty/whitespace nickname clears it.
+        store.dispatch(setNickname({ userId: alice, nickname: '   ' }))
+        expect(selectNicknameForUser(store.getState(), alice)).toBeUndefined()
+    })
+
+    it('returns undefined for an unknown or missing user id', () => {
+        const store = setupStore()
+        expect(selectNicknameForUser(store.getState(), bob)).toBeUndefined()
+        expect(selectNicknameForUser(store.getState(), undefined)).toBeUndefined()
     })
 })

@@ -1232,6 +1232,7 @@ export const makeMultispendTxnDetailItems = (
     txn: MultispendTransactionListEntry,
     roomMembers: MatrixRoomMember[],
     convertCentsToFormattedFiat: (amt: UsdCents) => string,
+    nicknames: Record<string, string> = {},
 ) => {
     const items: DetailItem[] = []
 
@@ -1255,7 +1256,10 @@ export const makeMultispendTxnDetailItems = (
         if (matchingMember?.displayName) {
             items.push({
                 label: t('words.depositor'),
-                value: makeNameWithSuffix(matchingMember),
+                value: makeNameWithSuffix(
+                    matchingMember,
+                    nicknames[matchingMember.id],
+                ),
             })
         }
         if (deposit.fiatAmount) {
@@ -1276,7 +1280,10 @@ export const makeMultispendTxnDetailItems = (
         if (matchingMember?.displayName) {
             items.push({
                 label: t('words.withdrawer'),
-                value: makeNameWithSuffix(matchingMember),
+                value: makeNameWithSuffix(
+                    matchingMember,
+                    nicknames[matchingMember.id],
+                ),
             })
         }
         if (withdrawalRequest.request.transfer_amount) {

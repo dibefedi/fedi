@@ -8,6 +8,7 @@ import {
     selectGroupPreview,
     selectMatrixRoom,
     selectMatrixUser,
+    selectNicknameForUser,
     selectShouldShowPendingJoinsIndicator,
 } from '@fedi/common/redux'
 import { getUserSuffix } from '@fedi/common/utils/matrix'
@@ -36,6 +37,12 @@ const ChatConversationHeader: React.FC = () => {
     const room = useAppSelector(s => selectMatrixRoom(s, roomId))
     const preview = useAppSelector(s => selectGroupPreview(s, roomId))
     const user = useAppSelector(s => selectMatrixUser(s, userId))
+    // The contact's Matrix user id for a direct chat, whether opened by room or
+    // by user id. Null for group rooms, so no nickname is applied there.
+    const directUserId = room?.directUserId || userId
+    const nickname = useAppSelector(s =>
+        selectNicknameForUser(s, directUserId),
+    )
     const showPendingDot = useAppSelector(s =>
         selectShouldShowPendingJoinsIndicator(s, roomId),
     )
@@ -44,11 +51,12 @@ const ChatConversationHeader: React.FC = () => {
     const style = useMemo(() => styles(theme), [theme])
 
     const name = useMemo(() => {
+        if (nickname) return nickname
         if (room) return room?.name
         else if (preview) return preview?.info.name
         else if (user) return user?.displayName || user?.id
         return displayName || userId || ''
-    }, [displayName, preview, room, user, userId])
+    }, [nickname, displayName, preview, room, user, userId])
 
     const avatar = useMemo(() => {
         if (room) return <ChatAvatar room={room} size={AvatarSize.sm} />

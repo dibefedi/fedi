@@ -998,8 +998,58 @@ export const coerceMultispendTxn = (
     }
 }
 
-export const makeNameWithSuffix = (user: MatrixUser) => {
-    return `${user.displayName} ${getUserSuffix(user.id)}`
+export const makeNameWithSuffix = (
+    user: MatrixUser,
+    nickname?: string | null,
+) => {
+    const primary = nickname?.trim() || user.displayName
+    return `${primary} ${getUserSuffix(user.id)}`
+}
+
+/**
+ * Resolve the labels to show for a contact given an optional private nickname.
+ *
+ * A nickname is a local-only label the viewing user assigns to a contact (see
+ * the `contact_nicknames` feature). When set, it becomes the primary label and
+ * the contact's public Fedi identity (their display name, falling back to the
+ * username parsed from their Matrix id) is returned as `secondary` so it can
+ * still be shown for verification. When no nickname is set, only the public
+ * identity is shown and `secondary` is null.
+ */
+export function getContactDisplayName(
+    user: Pick<MatrixUser, 'id' | 'displayName'>,
+    nickname?: string | null,
+): { primary: string; secondary: string | null; hasNickname: boolean } {
+    const username = user.displayName || matrixIdToUsername(user.id)
+    const trimmedNickname = nickname?.trim()
+    if (trimmedNickname) {
+        return {
+            primary: trimmedNickname,
+            secondary: username,
+            hasNickname: true,
+        }
+    }
+    return { primary: username, secondary: null, hasNickname: false }
+}
+
+/**
+ * Rank a contact for a search query that matches on nickname OR username.
+ *
+ * Returns 2 for a nickname match (ranked highest), 1 for a username-only match,
+ * and 0 for no match. Partial (substring) matches on either field are
+ * supported. An empty query returns 1 (neutral: keep, preserve original order).
+ */
+export function getContactSearchRank(
+    query: string,
+    username: string | null | undefined,
+    nickname?: string | null,
+): number {
+    const q = query.trim().toLowerCase()
+    if (!q) return 1
+    const nick = nickname?.trim().toLowerCase()
+    if (nick && nick.includes(q)) return 2
+    if (username && username.toLowerCase().includes(q)) return 1
+    return 0
 }
 
 export const findUserDisplayName = (

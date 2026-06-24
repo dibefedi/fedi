@@ -6,6 +6,7 @@ import {
     fetchMultispendEvents,
     selectCurrency,
     selectFederationStabilityPoolConfig,
+    selectMatrixNicknames,
     selectMatrixRoomMembers,
     selectMatrixRoomMultispendStatus,
     selectTransactionDisplayType,
@@ -384,6 +385,8 @@ export function useMultispendTxnDisplayUtils(t: TFunction, roomId: RpcRoomId) {
         selectMatrixRoomMembers(s, roomId),
     )
 
+    const nicknames = useCommonSelector(selectMatrixNicknames)
+
     const makeMultispendTxnStatusText = useCallback(
         (txn: MultispendTransactionListEntry) => {
             if (
@@ -464,9 +467,10 @@ export function useMultispendTxnDisplayUtils(t: TFunction, roomId: RpcRoomId) {
                 txn,
                 roomMembers,
                 convertCentsToFormattedFiat,
+                nicknames,
             )
         },
-        [convertCentsToFormattedFiat, roomMembers, t],
+        [convertCentsToFormattedFiat, roomMembers, nicknames, t],
     )
 
     const makeMultispendTxnStatusBadge = useCallback(

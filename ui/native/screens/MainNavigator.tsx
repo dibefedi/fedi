@@ -102,6 +102,7 @@ import CreatePoll from './CreatePoll'
 import CreatedPin from './CreatedPin'
 import DeveloperSettings from './DeveloperSettings'
 import EcashSendCancelled from './EcashSendCancelled'
+import EditContactNickname from './EditContactNickname'
 import EditGroup from './EditGroup'
 import EditProfileSettings from './EditProfileSettings'
 import EnterDisplayName from './EnterDisplayName'
@@ -568,6 +569,19 @@ export const MainNavigator = () => {
                                             <DefaultChatHeader
                                                 title={t(
                                                     'feature.chat.change-group-name',
+                                                )}
+                                            />
+                                        ),
+                                    })}
+                                />
+                                <Stack.Screen
+                                    name="EditContactNickname"
+                                    component={EditContactNickname}
+                                    options={() => ({
+                                        header: () => (
+                                            <DefaultChatHeader
+                                                title={t(
+                                                    'feature.chat.nickname',
                                                 )}
                                             />
                                         ),

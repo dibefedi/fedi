@@ -14,6 +14,8 @@ import {
     isValidMatrixUserId,
     isMultispendReannounceEvent,
     findUserDisplayName,
+    getContactDisplayName,
+    getContactSearchRank,
     getUserSuffix,
     makeNameWithSuffix,
     mxcUrlToHttpUrl,
@@ -774,5 +776,89 @@ describe('room equality helpers (drift-prevention)', () => {
                 areMatrixRoomPreviewInputsEqual(MOCK_MATRIX_ROOM, mutated),
             ).toBe(true)
         })
+    })
+})
+
+describe('getContactDisplayName', () => {
+    const user = { id: '@alice:example.com', displayName: 'Alice' }
+
+    it('shows only the username when there is no nickname', () => {
+        expect(getContactDisplayName(user)).toEqual({
+            primary: 'Alice',
+            secondary: null,
+            hasNickname: false,
+        })
+    })
+
+    it('falls back to the parsed username when displayName is empty', () => {
+        expect(
+            getContactDisplayName({ id: '@alice:example.com', displayName: '' }),
+        ).toEqual({
+            primary: 'alice',
+            secondary: null,
+            hasNickname: false,
+        })
+    })
+
+    it('shows the nickname as primary and the username as secondary', () => {
+        expect(getContactDisplayName(user, 'Mum')).toEqual({
+            primary: 'Mum',
+            secondary: 'Alice',
+            hasNickname: true,
+        })
+    })
+
+    it('treats a whitespace-only nickname as no nickname', () => {
+        expect(getContactDisplayName(user, '   ')).toEqual({
+            primary: 'Alice',
+            secondary: null,
+            hasNickname: false,
+        })
+    })
+})
+
+describe('getContactSearchRank', () => {
+    it('returns a neutral rank for an empty query', () => {
+        expect(getContactSearchRank('', 'Alice', 'Mum')).toBe(1)
+        expect(getContactSearchRank('   ', 'Alice', 'Mum')).toBe(1)
+    })
+
+    it('ranks a nickname match above a username-only match', () => {
+        expect(getContactSearchRank('mum', 'Alice', 'Mum')).toBe(2)
+        expect(getContactSearchRank('ali', 'Alice', 'Mum')).toBe(1)
+    })
+
+    it('prefers the nickname rank when both match', () => {
+        expect(getContactSearchRank('a', 'Alice', 'Aunt')).toBe(2)
+    })
+
+    it('supports partial, case-insensitive matches on both fields', () => {
+        expect(getContactSearchRank('LIC', 'Alice', undefined)).toBe(1)
+        expect(getContactSearchRank('uM', 'Alice', 'Mum')).toBe(2)
+    })
+
+    it('returns 0 when nothing matches', () => {
+        expect(getContactSearchRank('zzz', 'Alice', 'Mum')).toBe(0)
+        expect(getContactSearchRank('bob', 'Alice', undefined)).toBe(0)
+    })
+})
+
+describe('makeNameWithSuffix', () => {
+    const user = { id: '@alice:example.com', displayName: 'Alice' }
+
+    it('uses the display name when no nickname is given', () => {
+        expect(makeNameWithSuffix(user)).toBe(`Alice ${getUserSuffix(user.id)}`)
+    })
+
+    it('uses the nickname when one is given', () => {
+        expect(makeNameWithSuffix(user, 'Mum')).toBe(
+            `Mum ${getUserSuffix(user.id)}`,
+        )
+    })
+
+    it('falls back to the display name for a blank nickname', () => {
+        expect(makeNameWithSuffix(user, '   ')).toBe(
+            `Alice ${getUserSuffix(user.id)}`,
+        )
     })
 })

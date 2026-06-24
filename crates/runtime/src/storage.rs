@@ -504,6 +504,7 @@ impl AppStateOnboarding {
                     onboarding_method: Some(onboarding_method),
                     first_comm_invite_code: FirstCommunityInviteCodeState::NeverSet,
                     guardian_password_map: BTreeMap::new(),
+                    nicknames: BTreeMap::new(),
                     base: AppStateJsonBase {
                         root_mnemonic,
                         joined_federations: BTreeMap::new(),

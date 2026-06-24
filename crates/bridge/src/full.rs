@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fmt::Display;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -11,7 +12,7 @@ use federations::federation_v2::FederationV2;
 use fedimint_core::core::ModuleKind;
 use multispend::services::MultispendServices;
 use nostril::Nostril;
-use rpc_types::{RpcFederationId, RpcPeerId, RpcRecoveryId};
+use rpc_types::{RpcFederationId, RpcPeerId, RpcRecoveryId, RpcUserId};
 use runtime::bridge_runtime::Runtime;
 use runtime::storage::state::{DeviceIdentifier, ModuleFediFeeSchedule};
 use serde::Serialize;
@@ -29,6 +30,11 @@ use crate::providers::{
 // FIXME: federation-specific filename
 pub const RECOVERY_FILENAME: &str = "backup.fedi";
 pub const VERIFICATION_FILENAME: &str = "verification.mp4";
+
+/// Max length (in chars) of a stored contact nickname. Defensive cap to keep
+/// app state small; keep in sync with NICKNAME_MAX_LENGTH in
+/// ui/common/constants/matrix.ts.
+const NICKNAME_MAX_LENGTH: usize = 30;
 
 /// This struct encapulsates the feature services of the Bridge like
 /// Federations or Communities etc.
@@ -336,6 +342,40 @@ impl BridgeFull {
             .ok_or(anyhow!(
                 "No entry found for given federation ID and peer ID"
             ))
+    }
+
+    /// Set (or clear) the local user's private nickname for a contact.
+    ///
+    /// Nicknames are stored on-device only and are never transmitted to anyone
+    /// else. Passing an empty/whitespace-only nickname clears any existing one.
+    pub async fn set_nickname(&self, user_id: RpcUserId, nickname: String) -> Result<()> {
+        // Trim, then defensively cap the length so a misbehaving client can't
+        // bloat app state with an arbitrarily long nickname.
+        let capped: String = nickname.trim().chars().take(NICKNAME_MAX_LENGTH).collect();
+        self.runtime
+            .app_state
+            .with_write_lock(|state| {
+                if capped.is_empty() {
+                    state.nicknames.remove(&user_id.0);
+                } else {
+                    state.nicknames.insert(user_id.0, capped);
+                }
+            })
+            .await
+    }
+
+    /// Return all locally-stored contact nicknames keyed by Matrix user id.
+    pub async fn get_nicknames(&self) -> BTreeMap<RpcUserId, String> {
+        self.runtime
+            .app_state
+            .with_read_lock(|state| {
+                state
+                    .nicknames
+                    .iter()
+                    .map(|(user_id, nickname)| (RpcUserId(user_id.clone()), nickname.clone()))
+                    .collect()
+            })
+            .await
     }
 
     pub async fn set_module_fedi_fee_schedule(

@@ -11,6 +11,7 @@ const prodRemoteFeatures: RemoteFeatures = {
     privateRoomKnocking: false,
     messageReactions: true,
     personalBackupReminder: false,
+    contactNicknames: false,
 }
 const devRemoteFeatures: RemoteFeatures = {
     dummyFeature: true,
@@ -18,6 +19,7 @@ const devRemoteFeatures: RemoteFeatures = {
     privateRoomKnocking: true,
     messageReactions: true,
     personalBackupReminder: true,
+    contactNicknames: true,
 }
 const isProduction = process.env.VERCEL_ENV === 'production'
 

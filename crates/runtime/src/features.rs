@@ -69,6 +69,10 @@ pub struct RemoteFeatures {
     /// cached/older payload that omits the field.
     #[serde(default)]
     pub personal_backup_reminder: bool,
+    /// `#[serde(default)]` so the new bridge stays deserializable against any
+    /// cached/older payload that omits the field.
+    #[serde(default)]
+    pub contact_nicknames: bool,
 }
 
 /// We represent the catalog of all the features for a given runtime as a
@@ -157,6 +161,10 @@ pub struct FeatureCatalog {
     /// only controls whether the reminder is allowed to surface, so it can be
     /// rolled out remotely without an app release.
     pub personal_backup_reminder: Option<PersonalBackupReminderFeatureConfig>,
+    /// Enables private, per-user contact nicknames. A nickname is a local-only,
+    /// free-text label the viewing user assigns to a contact; it is never
+    /// transmitted to or visible by anyone else.
+    pub contact_nicknames: Option<ContactNicknamesFeatureConfig>,
 
     /// Config for detecting and processing incoming LNURL receives
     pub lnurl_receives: Option<LnurlReceivesFeatureConfig>,
@@ -286,6 +294,10 @@ pub struct PersonalBackupReminderFeatureConfig {}
 
 #[derive(Debug, Clone, TS, Serialize)]
 #[ts(export)]
+pub struct ContactNicknamesFeatureConfig {}
+
+#[derive(Debug, Clone, TS, Serialize)]
+#[ts(export)]
 pub struct LnurlReceivesFeatureConfig {
     /// How long to wait between re-checking with fedimint client whether there
     /// are any new incoming LNURL invoices
@@ -349,11 +361,17 @@ impl FeatureCatalog {
         } else {
             None
         };
+        self.contact_nicknames = if remote_features.contact_nicknames {
+            Some(ContactNicknamesFeatureConfig {})
+        } else {
+            None
+        };
     }
 
     fn new_dev() -> Self {
         Self {
             runtime_env: RuntimeEnvironment::Dev,
+            contact_nicknames: Some(ContactNicknamesFeatureConfig {}),
             encrypted_sync: Some(EncryptedSyncFeatureConfig {
                 server_url: "https://prod-kv-store.dev.fedibtc.com/".to_string(),
             }),
@@ -404,6 +422,7 @@ impl FeatureCatalog {
     fn new_tests() -> Self {
         Self {
             runtime_env: RuntimeEnvironment::Tests,
+            contact_nicknames: Some(ContactNicknamesFeatureConfig {}),
             encrypted_sync: Some(EncryptedSyncFeatureConfig {
                 server_url: "https://prod-kv-store.dev.fedibtc.com/".to_string(),
             }),
@@ -460,6 +479,7 @@ impl FeatureCatalog {
     fn new_staging() -> Self {
         Self {
             runtime_env: RuntimeEnvironment::Staging,
+            contact_nicknames: Some(ContactNicknamesFeatureConfig {}),
             encrypted_sync: None,
             nostr_client: Some(NostrClientFeatureCatalog {
                 relays: vec![Url::parse("wss://nostr-rs-relay-staging.dev.fedibtc.com").unwrap()],
@@ -508,6 +528,7 @@ impl FeatureCatalog {
     fn new_prod() -> Self {
         Self {
             runtime_env: RuntimeEnvironment::Prod,
+            contact_nicknames: None,
             encrypted_sync: None,
             nostr_client: Some(NostrClientFeatureCatalog {
                 relays: vec![
@@ -612,5 +633,6 @@ mod tests {
         assert!(!remote_features.private_room_knocking);
         assert!(!remote_features.message_reactions);
         assert!(!remote_features.personal_backup_reminder);
+        assert!(!remote_features.contact_nicknames);
     }
 }

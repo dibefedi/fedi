@@ -34,6 +34,7 @@ import {
     unobserveMatrixRoom,
     unobserveMatrixRoomPinnedTimeline,
     selectMatrixContactsList,
+    selectMatrixNicknames,
     observeMultispendEvent,
     unobserveMultispendEvent,
     observeMultispendAccountInfo,
@@ -98,6 +99,7 @@ import {
     isValidMatrixUserId,
     makeMatrixPaymentText,
     matrixIdToUsername,
+    getContactSearchRank,
     MatrixUrlMetadata,
     matrixUrlMetadataSchema,
     getLocalizedTextWithFallback,
@@ -155,12 +157,29 @@ export function useChatsListSearch(initialQuery?: string) {
         areChatListRoomsEqual,
     )
 
+    const nicknames = useCommonSelector(selectMatrixNicknames)
+
     const filteredChatsList = useMemo(() => {
         if (!chatsListSearchQuery) return chatsList
-        return chatsList.filter(c =>
-            c.name?.toLowerCase().includes(chatsListSearchQuery.toLowerCase()),
-        )
-    }, [chatsList, chatsListSearchQuery])
+        // Match on nickname OR room name (for a direct chat the name is the
+        // contact's username), ranking nickname matches above name-only matches
+        // while preserving the original order within each rank. When the
+        // nicknames map is empty (feature off) this reduces to a name filter.
+        return chatsList
+            .map(room => ({
+                room,
+                rank: getContactSearchRank(
+                    chatsListSearchQuery,
+                    room.name,
+                    room.directUserId
+                        ? nicknames[room.directUserId]
+                        : undefined,
+                ),
+            }))
+            .filter(({ rank }) => rank > 0)
+            .sort((a, b) => b.rank - a.rank)
+            .map(({ room }) => room)
+    }, [chatsList, chatsListSearchQuery, nicknames])
 
     // if query is provided by the hook consumer, auto-set it to redux state
     useEffect(() => {

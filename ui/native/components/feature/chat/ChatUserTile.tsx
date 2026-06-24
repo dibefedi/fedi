@@ -2,11 +2,13 @@ import { Text, Theme, useTheme } from '@rneui/themed'
 import React, { useMemo } from 'react'
 import { StyleProp, StyleSheet, ViewStyle } from 'react-native'
 
+import { selectNicknameForUser } from '@fedi/common/redux'
 import { MatrixUser } from '@fedi/common/types'
-import { getUserSuffix } from '@fedi/common/utils/matrix'
+import { getContactDisplayName, getUserSuffix } from '@fedi/common/utils/matrix'
 
+import { useAppSelector } from '../../../state/hooks'
 import { AvatarSize } from '../../ui/Avatar'
-import { Row } from '../../ui/Flex'
+import { Column, Row } from '../../ui/Flex'
 import { Pressable } from '../../ui/Pressable'
 import SvgImage from '../../ui/SvgImage'
 import ChatAvatar from './ChatAvatar'
@@ -40,9 +42,16 @@ const ChatUserTile: React.FC<UserItemProps> = ({
 }: UserItemProps) => {
     const { theme } = useTheme()
 
+    const nickname = useAppSelector(s => selectNicknameForUser(s, user.id))
+
     const suffix = useMemo(() => {
         return getUserSuffix(user.id)
     }, [user])
+
+    const { primary, secondary, hasNickname } = useMemo(
+        () => getContactDisplayName(user, nickname),
+        [user, nickname],
+    )
 
     const avatarUser = {
         ...user,
@@ -73,22 +82,45 @@ const ChatUserTile: React.FC<UserItemProps> = ({
                         containerStyle={style.adminBadge}
                     />
                 )}
-                <Text
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    bold
-                    style={[style.usernameText]}>
-                    {user.displayName}
-                </Text>
-                {showSuffix && (
-                    <Text
-                        numberOfLines={1}
-                        bold
-                        caption
-                        color={theme.colors.grey}>
-                        {suffix}
-                    </Text>
-                )}
+                <Column grow shrink basis={false}>
+                    <Row align="center">
+                        <Text
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            bold
+                            style={[style.usernameText]}>
+                            {primary}
+                        </Text>
+                        {showSuffix && !hasNickname && (
+                            <Text
+                                numberOfLines={1}
+                                bold
+                                caption
+                                color={theme.colors.grey}>
+                                {suffix}
+                            </Text>
+                        )}
+                    </Row>
+                    {hasNickname && secondary && (
+                        <Row align="center">
+                            <Text
+                                numberOfLines={1}
+                                caption
+                                color={theme.colors.grey}
+                                style={style.usernameText}>
+                                {secondary}
+                            </Text>
+                            {showSuffix && (
+                                <Text
+                                    numberOfLines={1}
+                                    caption
+                                    color={theme.colors.grey}>
+                                    {suffix}
+                                </Text>
+                            )}
+                        </Row>
+                    )}
+                </Column>
                 <Row align="center" style={style.iconContainer}>
                     {rightIcon && rightIcon}
                     {actionIcon && actionIcon}
