@@ -26,7 +26,7 @@ export const STATE_STORAGE_KEY = 'fedi:state'
  */
 export function transformStateToStorage(state: CommonState): LatestStoredState {
     const transformedState: LatestStoredState = {
-        version: 48,
+        version: 49,
         onchainDepositsEnabled: state.environment.onchainDepositsEnabled,
         developerMode: state.environment.developerMode,
         stableBalanceEnabled: state.environment.stableBalanceEnabled,
@@ -72,6 +72,7 @@ export function transformStateToStorage(state: CommonState): LatestStoredState {
         rejectedRoomInvites: state.matrix.rejectedRoomInvites,
         seenRoomInvites: state.matrix.seenRoomInvites,
         seenKnockRequests: state.matrix.seenKnockRequests,
+        favoriteRoomIds: state.matrix.favoriteRoomIds,
         paymentType: state.environment.paymentType,
         selectedFederationId: state.federation.selectedFederationId,
         latestAwareReleaseTag: state.environment.latestAwareReleaseTag,
@@ -132,6 +133,7 @@ export function hasStorageStateChanged(
         ['matrix', 'rejectedRoomInvites'],
         ['matrix', 'seenRoomInvites'],
         ['matrix', 'seenKnockRequests'],
+        ['matrix', 'favoriteRoomIds'],
         // TODO: migrate legacy mods to customGlobalMods
         ['federation', 'customFediMods'],
         ['matrix', 'auth'],
@@ -862,6 +864,14 @@ async function migrateStoredState(
                 ...migrationState.protectedFeatures,
                 personalBackup: true,
             },
+        }
+    }
+
+    if (migrationState.version === 48) {
+        migrationState = {
+            ...migrationState,
+            version: 49,
+            favoriteRoomIds: [],
         }
     }
 

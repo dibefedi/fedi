@@ -7,7 +7,9 @@ import { StyleSheet, View } from 'react-native'
 import { useFedimint } from '@fedi/common/hooks/fedimint'
 import { useToast } from '@fedi/common/hooks/toast'
 import {
+    selectMatrixRoomIsFavorite,
     selectMatrixRoomNotificationMode,
+    setRoomFavorite,
     updateMatrixRoomNotificationMode,
 } from '@fedi/common/redux'
 import { MatrixRoom } from '@fedi/common/types'
@@ -49,6 +51,22 @@ const ChatRoomActions: React.FC<Props> = ({ room, dismiss }: Props) => {
     const notificationMode = useAppSelector(s =>
         selectMatrixRoomNotificationMode(s, room.id),
     )
+    const isFavorite = useAppSelector(s =>
+        selectMatrixRoomIsFavorite(s, room.id),
+    )
+
+    const handleToggleFavorite = () => {
+        setLoadingAction(4)
+        dispatch(setRoomFavorite({ roomId: room.id, isFavorite: !isFavorite }))
+        toast.show({
+            content: isFavorite
+                ? t('feature.chat.unfavorite-success')
+                : t('feature.chat.favorite-success'),
+            status: 'success',
+        })
+        dismiss()
+        setLoadingAction(null)
+    }
 
     const actions: Action[] = [
         {
@@ -63,6 +81,14 @@ const ChatRoomActions: React.FC<Props> = ({ room, dismiss }: Props) => {
                 dismiss()
                 setLoadingAction(null)
             },
+        },
+        {
+            id: 4,
+            label: isFavorite
+                ? t('feature.chat.unfavorite')
+                : t('feature.chat.favorite'),
+            icon: isFavorite ? 'Star' : 'StarOutline',
+            onPress: handleToggleFavorite,
         },
         {
             id: 1,

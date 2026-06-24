@@ -487,6 +487,21 @@
             "success-title": "Thanks for sharing your logs!"
         },
         "chat": {
+            "filters": {
+                "unread": "Unread",
+                "groups": "Groups",
+                "dms": "DMs",
+                "favorites": "Favorites",
+                "empty-unread": "No unread chats",
+                "empty-groups": "No groups",
+                "empty-dms": "No direct messages",
+                "empty-announcements": "No announcements",
+                "empty-favorites": "No favorites yet"
+            },
+            "favorite": "Favorite",
+            "unfavorite": "Unfavorite",
+            "favorite-success": "Added to favorites",
+            "unfavorite-success": "Removed from favorites",
             "accept-to-send-notice": "Accept the request to send messages 👆",
             "add-a-photo": "Add a photo",
             "add-admin": "Add Admin",

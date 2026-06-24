@@ -175,6 +175,8 @@ const initialState = {
     seenRoomInvites: [] as MatrixRoom['id'][],
     // acknowledged knock-request user ids per room, pruned to current knockers
     seenKnockRequests: {} as Record<MatrixRoom['id'], MatrixUser['id'][]>,
+    // user-favorited chat room ids
+    favoriteRoomIds: [] as MatrixRoom['id'][],
     errors: [] as MatrixError[],
     pushNotificationToken: null as string | null,
     groupPreviews: {} as Record<MatrixRoom['id'], MatrixGroupPreview>,
@@ -294,6 +296,19 @@ export const matrixSlice = createSlice({
             state.seenKnockRequests[roomId] = Array.from(
                 new Set([...existing, ...userIds]),
             )
+        },
+        setRoomFavorite(
+            state,
+            action: PayloadAction<{
+                roomId: MatrixRoom['id']
+                isFavorite: boolean
+            }>,
+        ) {
+            const { roomId, isFavorite } = action.payload
+            const existing = state.favoriteRoomIds.filter(id => id !== roomId)
+            state.favoriteRoomIds = isFavorite
+                ? [...existing, roomId]
+                : existing
         },
         handleMatrixRoomListStreamUpdates(
             state,
@@ -689,6 +704,7 @@ export const matrixSlice = createSlice({
             state.rejectedRoomInvites = action.payload.rejectedRoomInvites
             state.seenRoomInvites = action.payload.seenRoomInvites
             state.seenKnockRequests = action.payload.seenKnockRequests
+            state.favoriteRoomIds = action.payload.favoriteRoomIds ?? []
         })
 
         builder.addCase(
@@ -808,6 +824,7 @@ export const {
     addRejectedMatrixRoom,
     markMatrixRoomInviteSeen,
     markKnockRequestsSeen,
+    setRoomFavorite,
 } = matrixSlice.actions
 
 /*** Async thunk actions ***/
@@ -2599,6 +2616,14 @@ export const selectMatrixRoomNotificationMode = (
     s: CommonState,
     roomId: MatrixRoom['id'],
 ) => s.matrix.roomNotificationMode[roomId]
+
+export const selectFavoriteRoomIds = (s: CommonState) =>
+    s.matrix.favoriteRoomIds
+
+export const selectMatrixRoomIsFavorite = (
+    s: CommonState,
+    roomId: MatrixRoom['id'],
+) => s.matrix.favoriteRoomIds.includes(roomId)
 
 export const selectMatrixRoomMultispendStatus = (
     s: CommonState,
