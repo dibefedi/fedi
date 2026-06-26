@@ -411,6 +411,8 @@ export interface StoredStateV49 extends Omit<StoredStateV48, 'version'> {
     version: 49
     // user-favorited chat room ids
     favoriteRoomIds: MatrixRoom['id'][]
+    // user-assigned local nicknames per room/contact
+    roomNicknames: Record<string, string>
 }
 
 /**
