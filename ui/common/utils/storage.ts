@@ -73,6 +73,7 @@ export function transformStateToStorage(state: CommonState): LatestStoredState {
         seenRoomInvites: state.matrix.seenRoomInvites,
         seenKnockRequests: state.matrix.seenKnockRequests,
         favoriteRoomIds: state.matrix.favoriteRoomIds,
+        roomNicknames: state.matrix.roomNicknames,
         paymentType: state.environment.paymentType,
         selectedFederationId: state.federation.selectedFederationId,
         latestAwareReleaseTag: state.environment.latestAwareReleaseTag,
@@ -134,6 +135,7 @@ export function hasStorageStateChanged(
         ['matrix', 'seenRoomInvites'],
         ['matrix', 'seenKnockRequests'],
         ['matrix', 'favoriteRoomIds'],
+        ['matrix', 'roomNicknames'],
         // TODO: migrate legacy mods to customGlobalMods
         ['federation', 'customFediMods'],
         ['matrix', 'auth'],
@@ -872,6 +874,7 @@ async function migrateStoredState(
             ...migrationState,
             version: 49,
             favoriteRoomIds: [],
+            roomNicknames: {},
         }
     }
 

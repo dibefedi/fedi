@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 
 import { useMatrixRoomPreview } from '@fedi/common/hooks/matrix'
+import { selectRoomNickname } from '@fedi/common/redux'
 import dateUtils from '@fedi/common/utils/DateUtils'
 import { areChatListRoomRenderFieldsEqual } from '@fedi/common/utils/matrix'
 
 import { DEFAULT_GROUP_NAME } from '../../../constants'
+import { useAppSelector } from '../../../state/hooks'
 import { MatrixRoom } from '../../../types'
 import { getMatrixPreviewIcon } from '../../../utils/matrix'
 import { AvatarSize } from '../../ui/Avatar'
@@ -23,6 +25,7 @@ type ChatRoomTileProps = {
 const ChatRoomTile = ({ room, onSelect, onLongPress }: ChatRoomTileProps) => {
     const { theme } = useTheme()
     const { t } = useTranslation()
+    const nickname = useAppSelector(s => selectRoomNickname(s, room.id))
 
     const { text, isUnread, isNotice } = useMatrixRoomPreview({
         roomId: room.id,
@@ -50,7 +53,9 @@ const ChatRoomTile = ({ room, onSelect, onLongPress }: ChatRoomTileProps) => {
                 />
             }
             icon={getMatrixPreviewIcon(room.preview)}
-            title={room.name || DEFAULT_GROUP_NAME}
+            title={
+                (room.isDirect && nickname) || room.name || DEFAULT_GROUP_NAME
+            }
             subtitle={text}
             subtitleProps={{
                 medium: isUnread,

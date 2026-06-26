@@ -9,7 +9,9 @@ import { useToast } from '@fedi/common/hooks/toast'
 import {
     selectMatrixRoomIsFavorite,
     selectMatrixRoomNotificationMode,
+    selectRoomNickname,
     setRoomFavorite,
+    setRoomNickname,
     updateMatrixRoomNotificationMode,
 } from '@fedi/common/redux'
 import { MatrixRoom } from '@fedi/common/types'
@@ -19,6 +21,7 @@ import SvgImage, { SvgImageName } from '@fedi/native/components/ui/SvgImage'
 import { useAppDispatch, useAppSelector } from '@fedi/native/state/hooks'
 import { resetToChatSettings } from '@fedi/native/state/navigation'
 
+import { FieldInput } from '../../ui/FieldInput'
 import { Column } from '../../ui/Flex'
 import ChatRoomAction from './ChatAction'
 
@@ -54,6 +57,29 @@ const ChatRoomActions: React.FC<Props> = ({ room, dismiss }: Props) => {
     const isFavorite = useAppSelector(s =>
         selectMatrixRoomIsFavorite(s, room.id),
     )
+    const currentNickname = useAppSelector(s =>
+        selectRoomNickname(s, room.id),
+    )
+    const [editingNickname, setEditingNickname] = useState(false)
+    const [nicknameInput, setNicknameInput] = useState('')
+
+    const handleStartEditNickname = () => {
+        // Prefill with the current nickname, or the contact's name, so the
+        // existing value is visible and editable.
+        setNicknameInput(currentNickname || room.name || '')
+        setEditingNickname(true)
+    }
+
+    const handleSaveNickname = () => {
+        dispatch(setRoomNickname({ roomId: room.id, nickname: nicknameInput }))
+        toast.show({
+            content: nicknameInput.trim()
+                ? t('feature.chat.nickname-success')
+                : t('feature.chat.nickname-removed'),
+            status: 'success',
+        })
+        dismiss()
+    }
 
     const handleToggleFavorite = () => {
         setLoadingAction(4)
@@ -90,6 +116,19 @@ const ChatRoomActions: React.FC<Props> = ({ room, dismiss }: Props) => {
             icon: isFavorite ? 'Star' : 'StarOutline',
             onPress: handleToggleFavorite,
         },
+        // Nicknames apply to 1:1 user chats only — not groups or channels.
+        ...(room.isDirect
+            ? ([
+                  {
+                      id: 5,
+                      label: currentNickname
+                          ? t('feature.chat.edit-nickname')
+                          : t('feature.chat.set-nickname'),
+                      icon: 'User',
+                      onPress: handleStartEditNickname,
+                  },
+              ] as Action[])
+            : []),
         {
             id: 1,
             label: t('feature.chat.chat-settings'),
@@ -159,6 +198,38 @@ const ChatRoomActions: React.FC<Props> = ({ room, dismiss }: Props) => {
         return false
     }
 
+    if (editingNickname) {
+        return (
+            <View style={styles(theme).editContainer}>
+                <Column align="stretch" gap="sm" fullWidth>
+                    <Text caption style={styles(theme).sectionTitle}>
+                        {currentNickname
+                            ? t('feature.chat.edit-nickname')
+                            : t('feature.chat.set-nickname')}
+                    </Text>
+                    <FieldInput
+                        value={nicknameInput}
+                        onChangeText={setNicknameInput}
+                        placeholder={room.name || ''}
+                        autoFocus
+                        returnKeyType="done"
+                        onSubmitEditing={handleSaveNickname}
+                    />
+                    <ChatRoomAction
+                        leftIcon={<SvgImage name={'Check'} />}
+                        label={t('words.save')}
+                        onPress={handleSaveNickname}
+                    />
+                    <ChatRoomAction
+                        leftIcon={<SvgImage name={'Close'} />}
+                        label={t('words.cancel')}
+                        onPress={() => setEditingNickname(false)}
+                    />
+                </Column>
+            </View>
+        )
+    }
+
     return (
         <View style={styles(theme).container}>
             <Column align="start">
@@ -214,6 +285,11 @@ const styles = (theme: Theme) =>
         container: {
             justifyContent: 'space-evenly',
             alignItems: 'center',
+            padding: theme.spacing.lg,
+            paddingTop: 0,
+        },
+        editContainer: {
+            width: '100%',
             padding: theme.spacing.lg,
             paddingTop: 0,
         },
