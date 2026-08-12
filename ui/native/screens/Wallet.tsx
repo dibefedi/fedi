@@ -178,6 +178,42 @@ const Wallet: React.FC<Props> = ({ navigation }) => {
                         {disabledMessage}
                     </Text>
                 )}
+                <Pressable
+                    containerStyle={style.providerRow}
+                    onPress={() =>
+                        navigation.navigate('BitcoinProviders', {
+                            mode: 'buy',
+                        })
+                    }
+                    testID="BuyBitcoinButton">
+                    <SvgImage name="BitcoinCircle" size="md" />
+                    <Text medium style={style.providerRowLabel}>
+                        {t('feature.wallet.buy-bitcoin')}
+                    </Text>
+                    <SvgImage
+                        name="ChevronRight"
+                        color={theme.colors.darkGrey}
+                        size="sm"
+                    />
+                </Pressable>
+                <Pressable
+                    containerStyle={style.providerRow}
+                    onPress={() =>
+                        navigation.navigate('BitcoinProviders', {
+                            mode: 'sell',
+                        })
+                    }
+                    testID="SellBitcoinButton">
+                    <SvgImage name="BitcoinCircle" size="md" />
+                    <Text medium style={style.providerRowLabel}>
+                        {t('feature.wallet.sell-bitcoin')}
+                    </Text>
+                    <SvgImage
+                        name="ChevronRight"
+                        color={theme.colors.darkGrey}
+                        size="sm"
+                    />
+                </Pressable>
             </Column>
         </ScrollView>
     )
@@ -258,6 +294,18 @@ const styles = (theme: Theme) =>
         },
         disabledText: {
             paddingBottom: theme.spacing.md,
+        },
+        providerRow: {
+            width: '100%',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.md,
+            paddingVertical: theme.spacing.md,
+            paddingHorizontal: 0,
+        },
+        providerRowLabel: {
+            flexGrow: 1,
+            color: theme.colors.primary,
         },
     })
 

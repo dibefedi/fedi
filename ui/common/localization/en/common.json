@@ -1547,8 +1547,13 @@
         },
         "wallet": {
             "available-balance-amount": "Available balance: {{amount}}",
+            "bitcoin-providers-empty": "No providers available yet",
+            "buy-bitcoin": "Buy Bitcoin",
+            "buy-bitcoin-guidance": "Choose a provider to buy bitcoin with. You'll leave Fedi and use the provider's own app.",
             "join-federation": "Join a federation to activate your wallet",
             "network-notice": "This federation uses {{network}} SATS",
+            "sell-bitcoin": "Sell Bitcoin",
+            "sell-bitcoin-guidance": "Choose a provider to sell bitcoin with. You'll leave Fedi and use the provider's own app.",
             "setup-title": "Set up your wallet",
             "setup-auto-select": "Auto-Select",
             "setup-manual": "Manual",

@@ -70,6 +70,7 @@ import { useIsFeatureUnlocked } from '../utils/hooks/security'
 import AddFediMod from './AddFediMod'
 import AppSettings from './AppSettings'
 import AssignMultispendVoters from './AssignMultispendVoters'
+import BitcoinProviders from './BitcoinProviders'
 import BugReportSuccess from './BugReportSuccess'
 import ChatConversationSearch from './ChatConversationSearch'
 import ChatImageViewer from './ChatImageViewer'
@@ -1043,6 +1044,22 @@ export const MainNavigator = () => {
                                             backButton
                                             title={t(
                                                 'feature.fedimods.fedi-mods',
+                                            )}
+                                        />
+                                    ),
+                                })}
+                            />
+                            <Stack.Screen
+                                name="BitcoinProviders"
+                                component={BitcoinProviders}
+                                options={({ route }) => ({
+                                    header: () => (
+                                        <CenteredHeader
+                                            backButton
+                                            title={t(
+                                                route.params.mode === 'buy'
+                                                    ? 'feature.wallet.buy-bitcoin'
+                                                    : 'feature.wallet.sell-bitcoin',
                                             )}
                                         />
                                     ),

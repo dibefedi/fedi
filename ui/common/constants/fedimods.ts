@@ -39,6 +39,32 @@ export const DEFAULT_FEDIMODS: FediMod[] = [
     },
 ]
 
+export const BUY_BITCOIN_MINIAPPS: FediMod[] = [
+    {
+        id: 'minmo',
+        title: 'Minmo',
+        url: 'https://swap.minmo.to/',
+    },
+    {
+        id: 'bitcoinflash',
+        title: 'Bitcoin Flash',
+        url: 'https://bitcoinflash.xyz/',
+    },
+]
+
+export const SELL_BITCOIN_MINIAPPS: FediMod[] = [
+    {
+        id: 'bitzed',
+        title: 'Bitzed',
+        url: 'https://app.bitzed.xyz',
+    },
+    {
+        id: 'tando',
+        title: 'Tando',
+        url: 'https://use.tando.me',
+    },
+]
+
 export const CATALOG_URL_PROD = 'https://catalog.fedi.xyz'
 export const CATALOG_URL_PROD_LEGACY = 'https://fedi-catalog.vercel.app'
 export const CATALOG_URL_STAGING = 'https://fedi-catalog-staging.vercel.app'

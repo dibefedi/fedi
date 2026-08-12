@@ -81,6 +81,7 @@ export type RootStackParamList = {
         federationId?: Federation['id']
         memo?: string
     }
+    BitcoinProviders: { mode: 'buy' | 'sell' }
     BugReportSuccess: undefined
     CameraPermission: { nextScreen: keyof RootStackParamList } | undefined
     ChatImageViewer: { uri: string; downloadable?: boolean }
